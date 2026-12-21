@@ -1,0 +1,6 @@
+red_cube
+green_cube
+blue_cube
+white_cube
+luckin_blue
+luckin_orange

@@ -1,0 +1,52 @@
+{
+  "server": {
+    "host": "192.168.10.243",
+    "port": 8000,
+    "stale_after_seconds": 5,
+    "reconnect_after_seconds": 3,
+    "snapshot_limit": 30
+  },
+  "stream": {
+    "width": 640,
+    "height": 480,
+    "fps": 30,
+    "jpeg_quality": 82,
+    "enable_color": true,
+    "enable_depth": true,
+    "align_depth_to_color": true,
+    "color_input_order": "bgr",
+    "color_controls": {
+      "auto_exposure": true,
+      "auto_white_balance": false
+    }
+  },
+  "cameras": {
+    "pick": {
+      "role": "pick",
+      "robot_ip": "192.168.10.88",
+      "serial": "254522074364"
+    }
+  },
+  "handeye_file": "handeye_calibration.json",
+  "aruco_tray": {
+    "camera": "pick",
+    "dictionary": "DICT_4X4_100",
+    "marker_length_mm": 30.0,
+    "expected_ids": [1, 2, 3, 4, 5, 6],
+    "id_to_pocket": {"1": 1, "2": 2, "3": 3, "4": 4, "5": 5, "6": 6},
+    "default_target_offset_mm": [0.0, 0.0, 0.0],
+    "target_offsets_mm": {},
+    "place_yaw_offset_rad": 0.0,
+    "grid": {
+      "layout": [2, 3],
+      "pitch_x_mm": 70.0,
+      "pitch_y_mm": 70.0,
+      "column_axis_marker": [1.0, 0.0, 0.0],
+      "row_axis_marker": [0.0, -1.0, 0.0],
+      "maximum_fit_rms_mm": 8.0
+    },
+    "minimum_side_px": 10.0,
+    "maximum_reprojection_error_px": 4.0,
+    "center_depth_window_px": 5
+  }
+}

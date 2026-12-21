@@ -1,0 +1,19 @@
+# 训练产物与数据（仅代码进 Git）
+dataset/JPEGImages/*
+!dataset/JPEGImages/.gitkeep
+dataset/Annotations/*
+!dataset/Annotations/.gitkeep
+dataset/coco/annotations/*
+!dataset/coco/annotations/.gitkeep
+dataset/coco/train2017/*
+!dataset/coco/train2017/.gitkeep
+dataset/coco/val2017/*
+!dataset/coco/val2017/.gitkeep
+dataset/capture_params.json
+dataset/auto_label_report.json
+models/*.pth
+models/*.pt
+YOLOX_outputs/
+__pycache__/
+*.pyc
+*.log

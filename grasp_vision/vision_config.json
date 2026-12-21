@@ -1,0 +1,65 @@
+{
+  "host": "192.168.10.243",
+  "port": 1233,
+  "camera_base_url": "http://192.168.10.243:8000",
+  "handeye_file": "../camera_vision/handeye_calibration.json",
+  "model": {
+    "engine": "yolox",
+    "yolox_dir": "../yolox_pick/yolox",
+    "exp_file": "../yolox_train/training/yolox_dongmeng.py",
+    "checkpoint": "models/best_ckpt.pth",
+    "fallback_checkpoint": "../yolox_train/YOLOX_outputs/yolox_dongmeng/best_ckpt.pth",
+    "use_fallback_if_missing": true,
+    "warmup_image": "../yolox_train/dataset/JPEGImages/scene_0001.jpg",
+    "device": "gpu",
+    "fp16": false,
+    "fuse": true,
+    "conf_threshold": 0.80,
+    "nms_threshold": 0.45,
+    "class_names": [],
+    "allowed_classes": [],
+    "preload": true
+  },
+  "segmentation": {
+    "method": "kmeans",
+    "kmeans_clusters": 2,
+    "mask_pad_ratio": 0.2,
+    "mask_pad_min_px": 6,
+    "kmeans_open_px": 3,
+    "kmeans_close_px": 5,
+    "color_distance": 12.0,
+    "min_mask_area_px": 120,
+    "min_box_px": 15,
+    "box_pad_ratio": 0.25,
+    "min_box_pad_px": 12,
+    "min_ring_pixels": 50,
+    "table_border_px": 12,
+    "min_ring_depth_points": 20,
+    "table_percentile": 75.0,
+    "morph_close_px": 9,
+    "morph_open_px": 3,
+    "max_object_z_m": 0.06
+  },
+  "minimum_depth_points": 30,
+  "grasp_z_offset_m": 0.0,
+  "class_grasp_z_offsets_m": {
+    "white_cube": 0.015
+  },
+  "grasp_roi": {
+    "enabled": true,
+    "top": 0.03,
+    "bottom": 0.74,
+    "left": 0.0,
+    "right": 1.0
+  },
+  "depth_filter": {
+    "max_depth_m": 1.2,
+    "minimum_object_height_m": 0.003,
+    "table_ring_dilate_px": 21,
+    "minimum_table_points": 200,
+    "highest_band_m": 0.08,
+    "center_depth_window_px": 5,
+    "center_depth_min_samples": 5,
+    "mask_edge_margin_px": 8
+  }
+}

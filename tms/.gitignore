@@ -1,0 +1,16 @@
+# 日志与缓存
+logs/
+*.log
+.pytest_cache/
+__pycache__/
+*.pyc
+
+# 本地数据库与临时文件
+*.db
+*.sqlite3
+.DS_Store
+_*.py
+_*.txt
+_*out*.txt
+
+.idea/
