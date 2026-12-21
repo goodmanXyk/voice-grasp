@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>FrontierAI · 智能抓取控制台</title>
+  <style>
+    :root {
+      color-scheme:dark;
+      --bg:#111413; --panel:#1b201e; --panel-raised:#232925;
+      --line:#343c35; --muted:#a0aaa1; --text:#eeeFE7;
+      --mint:#c6dc96; --accent:#c6dc96; --radius:20px;
+    }
+    * { box-sizing:border-box; }
+    [hidden] { display:none!important; }
+    html,body { margin:0; min-height:100%; }
+    body {
+      font-family:"Segoe UI","Microsoft YaHei",sans-serif;
+      color:var(--text); background:var(--bg);
+      background-image:radial-gradient(ellipse at 0 0,#26332765,transparent 50%);
+      overflow:hidden;
+    }
+    button,textarea { font:inherit; }
+    button { cursor:pointer; }
+    button:focus-visible,textarea:focus-visible { outline:2px solid var(--mint); outline-offset:4px; }
+    ::selection { background:#c6dc9640; }
+    * { scrollbar-width:thin; scrollbar-color:#485449 transparent; }
+    .shell { height:100vh; height:100dvh; min-height:600px; padding:0 24px 24px; display:flex; flex-direction:column; }
+    .brandbar { height:86px; flex-shrink:0; display:flex; align-items:center; justify-content:space-between; gap:20px; }
+    .brand { display:flex; align-items:center; gap:13px; }
+    .brand-mark { width:36px; height:36px; color:var(--mint); }
+    .brand-mark svg { width:100%; height:100%; fill:currentColor; }
+    .brand-name { display:flex; align-items:center; gap:18px; }
+    .brand-name strong { font-size:24px; letter-spacing:-1px; font-weight:650; }
+    .brand-name small { padding-left:18px; border-left:1px solid var(--line); font-size:12px; letter-spacing:2px; color:var(--muted); }
+    .header-label { font-size:12px; letter-spacing:2px; color:#8e9b90; }
+    .grid { flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1.65fr) minmax(350px,1fr); grid-template-rows:minmax(0,1.05fr) minmax(205px,.72fr); gap:18px; }
+    .card { min-width:0; min-height:0; border:1px solid var(--line); background:var(--panel); border-radius:var(--radius); overflow:hidden; }
+    .card-head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:20px 22px; flex-shrink:0; }
+    .card-title { margin:0; font-size:15px; font-weight:550; }
+    .eyebrow { color:#7f8e81; font-size:10px; letter-spacing:2px; }
+    .camera { grid-column:1; grid-row:1; display:flex; flex-direction:column; background:transparent; border:0; overflow:visible; }
+    .camera>.card-head { padding:0 2px 14px; }
+    .camera-view { flex:1; min-height:0; display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+    .camera-pane { display:flex; flex-direction:column; min-width:0; min-height:0; border:1px solid var(--line); border-radius:16px; overflow:hidden; background:#0b0f0d; }
+    .pane-head { padding:13px 15px; display:flex; align-items:center; justify-content:space-between; gap:8px; background:#202620; font-size:12px; flex-shrink:0; }
+    .pane-label { display:flex; align-items:center; gap:9px; white-space:nowrap; }
+    .pane-number { font-family:Consolas,monospace; font-size:10px; color:#91a484; }
+    .pane-status { color:var(--muted); font-size:10px; text-align:right; line-height:1.4; }
+    .video-frame { flex:1; min-height:0; position:relative; overflow:hidden; background:#0b0f0d; }
+    .video-frame img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; display:block; background:#0b0f0d; }
+    .processed-placeholder { position:absolute; inset:0; display:grid; place-items:center; padding:25px; color:var(--muted); font-size:13px; text-align:center; }
+    .live { display:flex; align-items:center; gap:7px; color:var(--muted); font-size:11px; }
+    .live i { width:6px; height:6px; border-radius:50%; background:#758079; }
+    .live[data-state="online"] i { background:var(--mint); }
+    .feedback { grid-column:1; grid-row:2; display:grid; grid-template-columns:minmax(205px,.72fr) minmax(0,1fr); min-height:0; }
+    .thought-card { display:flex; flex-direction:column; min-height:0; min-width:0; overflow:auto; padding-bottom:16px; }
+    .thought-card .card-head { padding:16px 22px 9px; }
+    .current-reason { margin:0 22px 12px; font-size:18px; line-height:1.55; letter-spacing:.1px; overflow-wrap:anywhere; }
+    .reason-indicator { width:24px; height:24px; display:grid; place-items:center; border:1px solid #4c5845; border-radius:50%; color:var(--mint); font-size:14px; }
+    .thought-card[data-busy="true"] .reason-indicator { border-top-color:var(--mint); border-right-color:transparent; animation:spin 1.4s linear infinite; font-size:0; }
+    .steps { margin:0 22px 0; }
+    .node { position:relative; padding:5px 0 5px 20px; font-size:14px; line-height:1.6; color:var(--muted); }
+    .node::before { content:""; position:absolute; left:0; top:14px; width:5px; height:5px; border-radius:50%; background:#64705f; }
+    .node.active { color:var(--text); }
+    .node.active::before { width:8px; height:8px; top:12px; background:transparent; border:1px solid var(--mint); border-right-color:transparent; animation:spin 1.2s linear infinite; }
+    .node.done { opacity:.6; }
+    .node.failed { color:#e6a999; }
+    .empty { font-size:13px; line-height:1.7; color:#8b998e; padding:4px 0; }
+    .trace { border-left:1px solid var(--line); display:flex; flex-direction:column; min-width:0; min-height:0; }
+    .trace-log { flex:1; min-height:0; padding:0 22px 18px; overflow:auto; }
+    .trace-line { position:relative; padding:0 0 17px 15px; font-size:12px; line-height:1.7; overflow-wrap:anywhere; color:var(--muted); border-left:1px solid #3b463b; animation:arrive .28s ease-out; }
+    .trace-line::before { content:""; position:absolute; width:5px; height:5px; border-radius:50%; left:-3px; top:7px; background:#64725f; }
+    .trace-line:last-child { color:#dde5d3; border-left-color:transparent; }
+    .trace-line:last-child::before { background:var(--mint); }
+    .chat { grid-column:2; grid-row:1 / span 2; display:flex; flex-direction:column; background:#202620; position:relative; }
+    .chat>.card-head { border-bottom:1px solid var(--line); padding:20px 22px; }
+    .agent-heading { display:flex; align-items:center; gap:11px; }
+    .agent-icon { width:30px; height:30px; border:1px solid #556443; color:var(--mint); border-radius:10px; display:grid; place-items:center; font-size:18px; }
+    .chat-status { font-size:11px; color:var(--muted); }
+    .chat[data-busy="true"] .agent-icon { animation:agent-breathe 1.8s ease-in-out infinite; }
+    .chat-log { flex:1; min-height:0; overflow:auto; display:flex; flex-direction:column; gap:18px; padding:24px 22px; }
+    .welcome { margin:auto 0; padding:12px 2px 30px; }
+    .welcome-kicker { display:block; color:#9cae87; font-size:10px; letter-spacing:3px; margin-bottom:18px; }
+    .welcome h1 { margin:0 0 14px; font-size:clamp(25px,2.15vw,38px); font-weight:450; line-height:1.4; letter-spacing:-1px; }
+    .welcome h1 em { color:var(--mint); font-style:normal; }
+    .welcome p { margin:0; max-width:29em; color:var(--muted); font-size:13px; line-height:1.9; }
+    .bubble { max-width:94%; flex-shrink:0; font-size:14px; line-height:1.85; white-space:pre-wrap; overflow-wrap:anywhere; animation:arrive .24s ease-out; }
+    .bubble.user { align-self:flex-end; padding:11px 16px; background:#d1dfb5; color:#252e21; border-radius:16px 16px 4px 16px; }
+    .bubble.agent { align-self:flex-start; padding:0; color:#e1e7db; }
+    .bubble.agent::before { content:"FRONTIER"; display:block; font-size:9px; letter-spacing:2px; color:#8fa77b; margin-bottom:6px; }
+    .bubble.meta { color:var(--muted); font-size:12px; }
+    .thinking { display:inline-flex; align-items:center; gap:5px; height:24px; }
+    .thinking i { width:5px; height:5px; background:var(--mint); border-radius:50%; animation:blink 1.3s ease-in-out infinite; }
+    .thinking i:nth-child(2) { animation-delay:.16s; }
+    .thinking i:nth-child(3) { animation-delay:.32s; }
+    .command { flex-shrink:0; padding:12px 18px 17px; background:#202620; }
+    .composer { display:flex; align-items:flex-end; gap:6px; border:1px solid #536046; border-radius:20px; padding:8px; background:#161d16; transition:border-color .2s,box-shadow .2s; }
+    .composer:focus-within { border-color:#a1b87a; box-shadow:0 0 0 3px #c6dc9610; }
+    .composer textarea { flex:1; width:100%; min-width:0; min-height:44px; max-height:112px; resize:none; outline:none; border:0; background:transparent; color:var(--text); padding:11px 5px; font-size:13px; line-height:1.6; }
+    .composer textarea::placeholder { color:#85917f; }
+    .icon-btn { display:grid; place-items:center; flex:0 0 42px; width:42px; height:42px; border:0; border-radius:50%; padding:0; color:#c3d0b9; background:transparent; transition:background .2s,transform .2s; }
+    .icon-btn:hover { background:#303a2c; transform:translateY(-2px); }
+    .icon-btn:active { transform:scale(.94); }
+    .icon-btn.send { color:#24311c; background:var(--mint); }
+    .icon-btn.send:hover { background:#deedb9; }
+    .icon-btn:disabled { opacity:.45; cursor:wait; transform:none; }
+    .icon-btn svg { width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+    .icon-btn.recording { background:#a65340; color:#fff3e9; animation:record-pulse 1.3s ease-in-out infinite; }
+    .input-hint { padding:9px 4px 0; color:#84907d; display:flex; justify-content:space-between; gap:8px; font-size:10px; }
+    .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+    audio { display:none; }
+    @keyframes arrive { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+    @keyframes blink { 0%,80%,100% { opacity:.25; transform:translateY(0); } 40% { opacity:1; transform:translateY(-3px); } }
+    @keyframes spin { to { transform:rotate(360deg); } }
+    @keyframes agent-breathe { 50% { background:#435637; border-color:#96b86b; } }
+    @keyframes record-pulse { 50% { box-shadow:0 0 0 5px #a6534028; } }
+    @media(min-width:1800px) { .shell { padding:0 32px 28px; } .brandbar { height:98px; } .bubble { font-size:16px; } .current-reason { font-size:19px; } .trace-line { font-size:14px; } }
+    @media(max-height:700px) and (min-width:981px) { body { overflow:auto; } .brandbar { height:66px; } .shell { padding-bottom:14px; } .grid { gap:14px; } .card-head { padding:14px 18px; } .current-reason { font-size:14px; } }
+    @media(max-width:980px) {
+      body { overflow:auto; } .shell { height:auto; min-height:100dvh; padding:0 16px 16px; }
+      .grid { display:flex; flex-direction:column; gap:16px; }
+      .camera { flex:none; height:380px; } .chat { flex:none; height:580px; order:2; }
+      .feedback { flex:none; height:290px; order:3; }
+      .brand-name small { display:none; } .header-label { font-size:10px; letter-spacing:1px; }
+    }
+    @media(max-width:580px) {
+      .brandbar { height:74px; } .brand-name strong { font-size:22px; } .header-label { display:none; }
+      .camera { height:auto; } .camera-view { display:flex; flex-direction:column; gap:12px; }
+      .camera-pane { flex:none; height:300px; } .feedback { height:auto; display:flex; flex-direction:column; }
+      .thought-card { max-height:290px; } .trace { height:260px; border-left:0; border-top:1px solid var(--line); }
+      .chat { height:560px; } .welcome h1 { font-size:32px; }
+    }
+    @media(prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important; transition:none!important; scroll-behavior:auto!important; } }
+  </style>
+</head>
+
+<body>
+<main class="shell">
+  <header class="brandbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 36 36"><path d="M5 5h26v7H13v6h14v7H13v6H5z"/><path d="M22 28h9v3h-9z" opacity=".45"/></svg></div>
+      <div class="brand-name"><strong>FrontierAI</strong><small>前沿怿智科技</small></div>
+    </div>
+    <span class="header-label">感知 · 理解 · 行动</span>
+  </header>
+  <section class="grid">
+    <section class="camera" aria-label="视觉工作区">
+      <div class="card-head"><h2 class="card-title">视觉工作区</h2><div id="cameraConnection" class="live" data-state="checking"><i></i><span>连接画面中</span></div></div>
+      <div class="camera-view">
+        <div class="camera-pane live-pane">
+          <div class="pane-head"><span class="pane-label"><span class="pane-number">01</span> 实时画面</span><span class="pane-status">LIVE VIEW</span></div>
+          <div class="video-frame"><img id="rgbStream" data-stream="http://192.168.10.243:8000/api/cameras/pick/stream.mjpg" alt=""><div id="rgbPlaceholder" class="processed-placeholder">正在连接相机画面…</div></div>
+        </div>
+        <div class="camera-pane processed-pane">
+          <div class="pane-head"><span class="pane-label"><span class="pane-number">02</span> 识别结果</span><span id="visionState" class="pane-status">最新画面 · 3秒刷新</span></div>
+          <div class="video-frame processed-frame">
+            <img id="processedLive" src="http://192.168.10.243:8000/api/cameras/pick/latest/color.jpg" alt="最新 RGB 静态帧">
+            <img id="processedBase" hidden alt="视觉处理快照">
+            <img id="rgbOverlay" hidden alt="掩码、法向量与姿态标注">
+            <div id="processedPlaceholder" class="processed-placeholder" hidden>等待相机画面</div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="card feedback" aria-label="判断与活动反馈">
+      <div class="thought-card">
+        <div class="card-head"><h2 class="card-title">当前思路</h2><span class="reason-indicator" aria-hidden="true">↗</span></div>
+        <div id="currentReason" class="current-reason" aria-live="polite">从你的一个想法开始。</div>
+        <div id="queue" class="steps"><div class="empty">收到请求后，判断与进展会在这里更新。</div></div>
+      </div>
+      <div class="trace">
+        <div class="card-head"><h2 class="card-title">思考记录</h2><span class="eyebrow">ACTIVITY</span></div>
+        <div id="traceLog" class="trace-log" role="log" aria-label="判断与动作记录"><div class="trace-line">等待你的消息。</div></div>
+      </div>
+    </section>
+    <section class="card chat" aria-label="Agent 对话">
+      <div class="card-head"><div class="agent-heading"><span class="agent-icon" aria-hidden="true">↗</span><h2 class="card-title">Frontier 助手</h2></div><span id="chatStatus" class="chat-status">连接中</span></div>
+      <div id="chatLog" class="chat-log" role="log" aria-label="对话消息">
+        <div id="welcome" class="welcome"><span class="welcome-kicker">IDEAS INTO ACTION</span><h1>说出想法，<br><em>一起付诸行动。</em></h1><p>聊聊你的想法，查看现场进展，<br>或告诉我，这一次需要完成什么。</p></div>
+      </div>
+      <div class="command">
+        <div class="composer">
+          <button id="record" class="icon-btn mic" type="button" aria-label="开始语音" title="开始语音"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"></path></svg><span class="sr-only">开始语音</span></button>
+          <textarea id="text" aria-label="输入消息" rows="1" placeholder="有什么想法？与我说说…"></textarea>
+          <button id="send" class="icon-btn send" type="button" aria-label="发送" title="发送"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"></path></svg><span class="sr-only">发送</span></button>
+        </div>
+        <div class="input-hint"><span id="inputHint">文字或语音，随你习惯</span><span>Enter 发送</span></div>
+      </div>
+    </section>
+  </section>
+</main><script>
+const chatLog=document.querySelector('#chatLog'),queueEl=document.querySelector('#queue'),currentReason=document.querySelector('#currentReason'),textEl=document.querySelector('#text'),rgbOverlay=document.querySelector('#rgbOverlay'),processedLive=document.querySelector('#processedLive'),processedBase=document.querySelector('#processedBase'),processedPlaceholder=document.querySelector('#processedPlaceholder'),visionState=document.querySelector('#visionState'),traceLog=document.querySelector('#traceLog'),rgbStream=document.querySelector('#rgbStream'),rgbPlaceholder=document.querySelector('#rgbPlaceholder');
+const recordBtn=document.querySelector('#record'),sendBtn=document.querySelector('#send');
+// The camera may still be starting when the Agent page opens. Retry a failed
+// or frame-less MJPEG request with a cache-busting URL instead of requiring a
+// manual browser refresh.
+let rgbRetryDelay=1000,rgbRetryTimer=null,rgbLoadTimer=null;
+function connectRgbStream(){clearTimeout(rgbRetryTimer);rgbRetryTimer=null;clearTimeout(rgbLoadTimer);rgbStream.dataset.connected='false';rgbPlaceholder.textContent='正在连接相机画面…';rgbPlaceholder.hidden=false;const base=rgbStream.dataset.stream;rgbStream.src=`${base}${base.includes('?')?'&':'?'}_=${Date.now()}`;rgbLoadTimer=setTimeout(()=>{if(rgbStream.dataset.connected!=='true'){rgbPlaceholder.textContent='相机尚未就绪，正在重连…';scheduleRgbRetry()}},10000)}
+function scheduleRgbRetry(){if(rgbRetryTimer)return;clearTimeout(rgbLoadTimer);rgbStream.dataset.connected='false';rgbPlaceholder.hidden=false;if(!rgbPlaceholder.textContent.includes('重连'))rgbPlaceholder.textContent='实时流中断，正在重连…';const delay=rgbRetryDelay;rgbRetryDelay=Math.min(rgbRetryDelay*2,10000);rgbRetryTimer=setTimeout(()=>{rgbRetryTimer=null;connectRgbStream()},delay)}
+rgbStream.addEventListener('load',()=>{rgbStream.dataset.connected='true';rgbRetryDelay=1000;clearTimeout(rgbLoadTimer);rgbPlaceholder.hidden=true});
+rgbStream.addEventListener('error',scheduleRgbRetry);
+window.addEventListener('load',connectRgbStream,{once:true});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&rgbStream.dataset.connected!=='true'&&!rgbRetryTimer)connectRgbStream()});
+  let stream=null,context=null,source=null,processor=null,chunks=[],recording=false,spokenTasks=new Set(),waitingTrayTasks=new Set(),conversation=[],activeNodes=[],lastTraceKey=null,lastOverlay=null,lastSnapshot=null,lastVisionSnapshot=null,lastPlacementKey=null,pollGeneration=0;
+function addMessage(role,text){document.querySelector('#welcome')?.remove();const el=document.createElement('div');el.className=`bubble ${role}`;el.textContent=text;chatLog.appendChild(el);chatLog.scrollTop=chatLog.scrollHeight;return el}
+function thinking(){document.querySelector('#welcome')?.remove();const el=document.createElement('div');el.className='bubble agent';el.innerHTML='<span class="thinking"><i></i><i></i><i></i></span>';chatLog.appendChild(el);chatLog.scrollTop=chatLog.scrollHeight;return el}
+function trace(text){if(traceLog.children.length===1&&traceLog.firstElementChild.textContent==='等待你的消息。')traceLog.replaceChildren();const el=document.createElement('div');el.className='trace-line';el.textContent=text;traceLog.appendChild(el);while(traceLog.children.length>200)traceLog.firstElementChild.remove();traceLog.scrollTop=traceLog.scrollHeight}
+function badge(id,label,good){const el=document.querySelector(id);el.textContent=label;el.className='badge '+(good?'ok':'bad')}
+function latestFrameUrl(){return `http://192.168.10.243:8000/api/cameras/pick/latest/color.jpg?t=${Date.now()}`}
+function refreshLatestFrame(){if(processedLive.hidden)return;processedLive.src=latestFrameUrl()}
+function showLatestFrame(url=null){processedBase.hidden=true;rgbOverlay.hidden=true;processedPlaceholder.hidden=true;processedLive.hidden=false;const base=url||latestFrameUrl();processedLive.src=`${base}${base.includes('?')?'&':'?'}t=${Date.now()}`;visionState.textContent='最新画面 · 3秒刷新'}
+let agentOnline=false;
+function updateInteraction(){
+  const busy=sendBtn.disabled;
+  document.querySelector('.chat').dataset.busy=String(busy);
+  document.querySelector('#chatStatus').textContent=!agentOnline?'连接中断':recording?'正在聆听':busy?'正在回应':'随时交流';
+  document.querySelector('#inputHint').textContent=recording?'正在录音 · 再次点击麦克风结束':busy?'正在处理你的消息…':'文字或语音，随你习惯';
+}
+new MutationObserver(updateInteraction).observe(sendBtn,{attributes:true,attributeFilter:['disabled']});
+new MutationObserver(updateInteraction).observe(recordBtn,{attributes:true,attributeFilter:['class','disabled']});
+async function health(){
+  try{const r=await fetch('/health',{signal:AbortSignal.timeout(8000)});if(!r.ok)throw new Error();agentOnline=true;}
+  catch(e){if(agentOnline)trace('Agent 服务暂时无法读取状态');agentOnline=false;}
+  updateInteraction();
+  const indicator=document.querySelector('#cameraConnection');
+  // JPEG loading works across origins without requiring camera API CORS.
+  const probe=new Image();
+  const timer=setTimeout(()=>setCameraState(false),5000);
+  function setCameraState(ok){clearTimeout(timer);probe.onload=probe.onerror=null;indicator.dataset.state=ok?'online':'offline';indicator.querySelector('span').textContent=ok?'相机画面可用':'相机画面不可用';}
+  probe.onload=()=>setCameraState(true);
+  probe.onerror=()=>setCameraState(false);
+  probe.src=latestFrameUrl();
+}
+let lastStepsSignature='';
+function renderSteps(nodes,status='pending',currentNode=null){activeNodes=nodes||[];document.querySelector('.thought-card').dataset.busy=String(!['pending','completed','failed'].includes(status));const signature=JSON.stringify([activeNodes,status,currentNode]);if(signature===lastStepsSignature)return;lastStepsSignature=signature;queueEl.innerHTML='';if(!activeNodes.length){queueEl.innerHTML='<div class="empty">需要执行任务时显示当前步骤</div>';return}const index=currentNode?activeNodes.findIndex(x=>x.node===currentNode):-1;activeNodes.forEach((x,i)=>{const e=document.createElement('div');e.className='node';e.textContent=x.label;if(status==='completed'||(index>=0&&i<index))e.classList.add('done');else if(status==='failed'&&(index<0?i===0:i===index))e.classList.add('failed');else if(status!=='pending'&&(index<0?i===0:i===index))e.classList.add('active');queueEl.appendChild(e)})}
+  async function poll(taskId,generation){if(generation!==pollGeneration)return;try{const r=await fetch(`/api/agent/tasks/${taskId}/reply?_=${Date.now()}`);const d=await r.json();if(generation!==pollGeneration)return;const terminal=d.status==='completed'||d.status==='failed';renderSteps(activeNodes,d.status,d.node);if(d.thought)currentReason.textContent=d.thought;
+       const waitingForFreshSnapshot=['PICK_OBSERVE','OBJECT_DETECTING','TRAY_OBSERVE','TRAY_RETRY','PLACE_VERIFY','PLACE_RECHECK'].includes(d.node);
+       if(waitingForFreshSnapshot&&!d.overlay_url&&!d.snapshot_url&&lastOverlay){lastOverlay=null;showLatestFrame(d.latest_frame_url);}
+       if(d.snapshot_url&&d.snapshot_url!==lastSnapshot){lastSnapshot=d.snapshot_url;processedBase.src=`${d.snapshot_url}?t=${Date.now()}`;processedBase.hidden=false;rgbOverlay.hidden=true;processedLive.hidden=true;processedPlaceholder.hidden=true;visionState.textContent='已获取任务快照'}
+       if(d.overlay_url&&d.overlay_url!==lastOverlay){lastOverlay=d.overlay_url;rgbOverlay.src=`${d.overlay_url}${d.overlay_url.includes('?')?'&':'?'}t=${Date.now()}`;rgbOverlay.hidden=false;processedBase.hidden=true;processedLive.hidden=true;processedPlaceholder.hidden=true;visionState.textContent='已叠加视觉标注';trace('视觉结果已更新到右侧识别画面')}
+    if(d.vision&&d.vision.snapshot_id&&d.vision.snapshot_id!==lastVisionSnapshot){lastVisionSnapshot=d.vision.snapshot_id;const pockets=Array.isArray(d.vision.pockets)?d.vision.pockets:[];const selected=pockets.find(x=>Number(x.id)===Number(d.vision.selected_empty_pocket_id));const point=selected?.center_base_top_m;if(d.vision.method?.startsWith('aruco')){const statuses=pockets.map(x=>`P${x.id}:${x.status}`).join(' · ');trace(`托盘穴位已识别，图像中已标出红色中心点（${statuses}）`);if(point&&point.length===3){trace(`当前选择 P${selected.id}，基座坐标 x=${Number(point[0]).toFixed(4)} y=${Number(point[1]).toFixed(4)} z=${Number(point[2]).toFixed(4)}`)}visionState.textContent=`托盘识别 · ${pockets.length}/6 个穴位`}else if(d.vision.status==='TARGET'&&d.vision.target_base){const t=d.vision.target_base;trace(`目标已根据当前拍照位换算到基座坐标：x=${Number(t.x).toFixed(4)} y=${Number(t.y).toFixed(4)} z=${Number(t.z).toFixed(4)}，抓取角度 ${Number(t.rz).toFixed(3)} rad`)}}
+    if(d.placement&&d.placement.last_place){const placementKey=JSON.stringify(d.placement.last_place);if(placementKey!==lastPlacementKey){lastPlacementKey=placementKey;const p=d.placement.last_place;trace(`放置姿态已更新：穴位 P${p.pocket_id}，托盘角度 ${Number(p.tray_yaw).toFixed(3)} rad，末端 rz ${Number(p.place_rz).toFixed(3)} rad`)}}
+    const traceKey=d.node?`${d.node}:${d.cycle??''}:${d.worker_status??''}`:null;if(traceKey&&traceKey!==lastTraceKey){lastTraceKey=traceKey;trace(d.thought||'我正在根据设备反馈决定下一步。')}
+    if(d.worker_status==='WAITING_TRAY_SPACE'&&!waitingTrayTasks.has(taskId)){waitingTrayTasks.add(taskId);addMessage('agent',d.reply);trace('托盘已满，我已主动提醒你释放穴位')}
+    if(terminal){const showingLatest=!d.overlay_url&&!d.snapshot_url;if(showingLatest)showLatestFrame(d.latest_frame_url);currentReason.textContent=d.status==='completed'?'这一轮已经完成，我确认了最终设备反馈。':'设备反馈出现异常，我已停止继续动作，等待下一步处理。';if(d.status==='completed'&&!spokenTasks.has(taskId)){spokenTasks.add(taskId);addMessage('agent',d.reply);trace('设备已回报完成，我把结果告诉你');visionState.textContent=showingLatest?'任务结束 · 最新画面':'处理结果已保留'}if(d.status==='failed'&&!spokenTasks.has(taskId)){spokenTasks.add(taskId);addMessage('agent',d.reply);trace('设备反馈异常，我先停止继续动作');visionState.textContent=showingLatest?'任务结束 · 最新画面':'处理未完成'}}else setTimeout(()=>poll(taskId,generation),1000)
+  }catch(e){if(generation!==pollGeneration)return;trace(`设备状态暂时无法读取：${e.message}`);setTimeout(()=>poll(taskId,generation),2000)}}
+async function sendCommand(){const text=textEl.value.trim();if(!text||sendBtn.disabled)return;sendBtn.disabled=true;textEl.value='';textEl.style.height='auto';lastTraceKey=null;lastVisionSnapshot=null;lastPlacementKey=null;addMessage('user',text);conversation.push({role:'user',content:text});trace('Agent 正在理解这句话…');const wait=thinking();try{const r=await fetch('/api/agent/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,history:conversation.slice(0,-1).slice(-8)})});const d=await r.json();if(!d.success)throw new Error(d.error?.message||d.error||'请求失败');wait.remove();addMessage('agent',d.reply);if(Array.isArray(d.tool_trace))d.tool_trace.forEach(item=>trace(item));conversation.push({role:'assistant',content:d.reply});if(d.kind==='task'){pollGeneration+=1;lastOverlay=null;lastSnapshot=null;rgbOverlay.hidden=true;processedBase.hidden=true;processedLive.hidden=false;processedLive.src=latestFrameUrl();processedPlaceholder.hidden=true;visionState.textContent='最新画面';currentReason.textContent='任务已经交给 TMS，我先等设备接手，再根据真实反馈决定下一步。';renderSteps(d.virtual_queue,'pending');poll(d.task.id,pollGeneration)}else{if(d.control==='inspect_tray'&&d.data?.overlay_url){lastOverlay=d.data.overlay_url;rgbOverlay.src=`${d.data.overlay_url}${d.data.overlay_url.includes('?')?'&':'?'}t=${Date.now()}`;rgbOverlay.hidden=false;processedBase.hidden=true;processedLive.hidden=true;processedPlaceholder.hidden=true;visionState.textContent='托盘识别 · 最新叠加';trace('托盘识别结果已更新到右侧识别画面')}else if(d.kind==='control'){showLatestFrame()}currentReason.textContent=d.kind==='query'?'我已根据实时服务数据整理结果。':'我先理解你的意思，再决定是否需要调用设备能力。';trace(d.kind==='control'?'动作反馈已返回。':'我已经根据实时数据整理好结果。')}}catch(e){wait.remove();const msg=e.message==='Failed to fetch'?'Agent 服务连接中断，请确认浏览器打开的是 http://192.168.10.243:8200/，并稍后重试。':e.message;currentReason.textContent='这次请求没有完成，我会保留错误信息供后续判断。';addMessage('agent',`这次请求没有完成：${msg}`);trace(`请求失败：${msg}`)}finally{sendBtn.disabled=false}}
+function merge(parts){const length=parts.reduce((n,x)=>n+x.length,0),out=new Float32Array(length);let offset=0;for(const part of parts){out.set(part,offset);offset+=part.length}return out}
+function downsample(input,inputRate,outputRate=16000){if(inputRate===outputRate)return input;const ratio=inputRate/outputRate,out=new Float32Array(Math.round(input.length/ratio));for(let i=0;i<out.length;i++){const start=Math.round(i*ratio),end=Math.min(input.length,Math.round((i+1)*ratio));let sum=0;for(let j=start;j<end;j++)sum+=input[j];out[i]=sum/Math.max(1,end-start)}return out}
+function wavBlob(samples,rate){const buffer=new ArrayBuffer(44+samples.length*2),view=new DataView(buffer),write=(o,s)=>{for(let i=0;i<s.length;i++)view.setUint8(o+i,s.charCodeAt(i))};write(0,'RIFF');view.setUint32(4,36+samples.length*2,true);write(8,'WAVE');write(12,'fmt ');view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,1,true);view.setUint32(24,rate,true);view.setUint32(28,rate*2,true);view.setUint16(32,2,true);view.setUint16(34,16,true);write(36,'data');view.setUint32(40,samples.length*2,true);let o=44;for(const x of samples){const v=Math.max(-1,Math.min(1,x));view.setInt16(o,v<0?v*32768:v*32767,true);o+=2}return new Blob([buffer],{type:'audio/wav'})}
+async function startRecording(){if(!navigator.mediaDevices?.getUserMedia)throw new Error('当前地址不能使用麦克风，请打开 http://192.168.10.243:8200/');stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true}});context=new AudioContext();source=context.createMediaStreamSource(stream);processor=context.createScriptProcessor(4096,1,1);chunks=[];processor.onaudioprocess=e=>chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));source.connect(processor);processor.connect(context.destination);recording=true;recordBtn.querySelector('.sr-only').textContent='停止并识别';recordBtn.setAttribute('aria-label','停止并识别');recordBtn.setAttribute('title','停止并识别');recordBtn.classList.add('recording');addMessage('meta','正在录音…')}
+async function stopRecording(){recording=false;recordBtn.disabled=true;processor?.disconnect();source?.disconnect();stream?.getTracks().forEach(x=>x.stop());const rate=context.sampleRate;await context.close();recordBtn.querySelector('.sr-only').textContent='开始语音';recordBtn.setAttribute('aria-label','开始语音');recordBtn.setAttribute('title','开始语音');recordBtn.classList.remove('recording');addMessage('meta','正在识别语音…');try{const data=new FormData();data.append('file',wavBlob(downsample(merge(chunks),rate),16000),'recording.wav');const r=await fetch('/api/agent/asr',{method:'POST',body:data});const d=await r.json();if(!d.success)throw new Error(d.error||'识别失败');textEl.value=d.text;await sendCommand()}catch(e){addMessage('agent',`语音识别失败：${e.message}`)}finally{recordBtn.disabled=false}}
+recordBtn.onclick=async()=>{try{recording?await stopRecording():await startRecording()}catch(e){addMessage('agent',e.message)}};
+sendBtn.onclick=sendCommand;textEl.addEventListener('input',()=>{textEl.style.height='auto';textEl.style.height=Math.min(textEl.scrollHeight,112)+'px'});textEl.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendCommand()}});health();refreshLatestFrame();setInterval(refreshLatestFrame,3000);setInterval(health,10000);
+setInterval(()=>{if(visionState.textContent==='处理未完成')showLatestFrame()},1000);
+</script></body></html>

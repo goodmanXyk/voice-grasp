@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "transform_convention": "parent_T_child maps child coordinates into parent",
+  "handeye_transform": "tcp_T_camera",
+  "usage": "p_tcp = tcp_T_camera @ p_camera",
+  "units": {"translation": "m", "angle": "rad"},
+  "arms": {
+    "arm1": {
+      "robot_ip": "192.168.10.88",
+      "camera_serial": "254522074364",
+      "tcp_T_camera": [
+        [1.0, 0.0, 0.0, -0.040348536],
+        [0.0, 1.0, 0.0, -0.055],
+        [0.0, 0.0, 1.0, -0.1827923029],
+        [0.0, 0.0, 0.0, 1.0]
+      ]
+    }
+
+  }
+}
